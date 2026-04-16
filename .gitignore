@@ -141,3 +141,7 @@ vite.config.ts.timestamp-*
 .env
 .env.local
 .env.*.local
+
+*.exe
+
+node_modules
