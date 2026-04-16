@@ -2,10 +2,12 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import AnimeList from "../components/AnimeList";
 
 function Home() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [animes, setAnimes] = useState([])
   const [userData, setUserData] = useState({
     username: "",
     avatar: "",
@@ -20,7 +22,7 @@ function Home() {
           const parsed = JSON.parse(cached);
           setUserData(parsed);
           // Não setamos loading false ainda, pois vamos atualizar em background
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // 2. Busca dados atualizados do Supabase
@@ -53,6 +55,22 @@ function Home() {
 
     fetchProfile();
   }, []);
+
+  //useEffect que vai consumir a api do jinkan
+  useEffect(() => {
+    async function fetchAnimes() {
+      try {
+        const resp = await fetch("https://api.jikan.moe/v4/seasons/now?sfw")
+        const data = await resp.json()
+        setAnimes(data.data)
+      } catch (error) {
+        console.log(error)
+      }
+    }
+
+    fetchAnimes()
+  }, [])
+
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -104,20 +122,9 @@ function Home() {
         </div>
 
         {/* Conteúdo central (sem alterações) */}
-        <div className="grow flex items-center justify-center p-4">
-          <div className="card w-96 bg-base-100 shadow-xl backdrop-blur-sm bg-opacity-80">
-            <div className="card-body items-center text-center">
-              <h2 className="card-title text-3xl font-bold text-primary">
-                🚧 Em desenvolvimento...
-              </h2>
-              <p className="text-base-content/70">
-                Estamos trabalhando para trazer a melhor experiência de
-                gerenciamento de animes para você!
-              </p>
-              <div className="mt-4">
-                <progress className="progress progress-primary w-56"></progress>
-              </div>
-            </div>
+        <div className="grow flex justify-center p-6">
+          <div className="w-full max-w-6xl">
+            <AnimeList animes={animes} />
           </div>
         </div>
       </div>
