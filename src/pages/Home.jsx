@@ -61,8 +61,8 @@ function Home() {
     async function fetchAnimes() {
       try {
         const resp = await fetch("https://api.jikan.moe/v4/seasons/now?sfw")
-        const data = await resp.json()
-        setAnimes(data.data)
+        const result = await resp.json()
+        setAnimes(result.data)
       } catch (error) {
         console.log(error)
       }

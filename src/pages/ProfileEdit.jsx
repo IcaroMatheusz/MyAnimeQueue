@@ -6,6 +6,7 @@ import { supabase } from "../services/supabase";
 function ProfileEdit() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true); // Estado para skeleton
   const [message, setMessage] = useState({ type: "", text: "" });
   const [user, setUser] = useState(null);
   const [formData, setFormData] = useState({
@@ -19,18 +20,21 @@ function ProfileEdit() {
 
   useEffect(() => {
     const fetchUserAndProfile = async () => {
+      setIsLoadingProfile(true);
       const {
         data: { user },
         error: userError,
       } = await supabase.auth.getUser();
+      
       if (userError || !user) {
         setMessage({ type: "error", text: "Usuário não autenticado" });
+        setIsLoadingProfile(false);
         return;
       }
+      
       setUser(user);
       setFormData((prev) => ({ ...prev, email: user.email }));
 
-      // Usando maybeSingle() para evitar erro 400 se perfil não existir
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("username, pfp")
@@ -44,7 +48,6 @@ function ProfileEdit() {
           avatarUrl: profile.pfp || "",
         }));
       } else {
-        // Se não existe perfil, cria um padrão
         const defaultUsername = user.email?.split("@")[0] || "Usuário";
         const { error: insertError } = await supabase
           .from("profiles")
@@ -53,6 +56,7 @@ function ProfileEdit() {
           setFormData((prev) => ({ ...prev, username: defaultUsername }));
         }
       }
+      setIsLoadingProfile(false);
     };
 
     fetchUserAndProfile();
@@ -139,6 +143,70 @@ function ProfileEdit() {
     }
   };
 
+  // Skeleton loading enquanto carrega o perfil
+  if (isLoadingProfile) {
+    return (
+      <div className="relative min-h-screen bg-base-200 overflow-auto">
+        <div
+          className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-30"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1578632767115-351597cf47d7?q=80&w=2070')",
+          }}
+        />
+        <div className="fixed inset-0 z-0 bg-black/60" />
+        <div className="relative z-10 flex items-center justify-center min-h-screen p-4">
+          <div className="max-w-2xl w-full">
+            <div className="card bg-base-100/90 backdrop-blur-md shadow-2xl border border-white/20">
+              <div className="card-body p-6 md:p-8 space-y-6">
+                {/* Título skeleton */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="skeleton h-8 w-48"></div>
+                  <div className="skeleton h-4 w-64"></div>
+                </div>
+
+                {/* Avatar skeleton */}
+                <div className="form-control">
+                  <div className="skeleton h-6 w-32 mb-2"></div>
+                  <div className="flex flex-col sm:flex-row items-center gap-6">
+                    <div className="skeleton w-24 h-24 rounded-full"></div>
+                    <div className="skeleton h-12 w-full max-w-xs"></div>
+                  </div>
+                </div>
+
+                {/* Campos skeleton */}
+                <div className="space-y-4">
+                  <div className="form-control">
+                    <div className="skeleton h-6 w-40 mb-2"></div>
+                    <div className="skeleton h-12 w-full"></div>
+                  </div>
+                  <div className="form-control">
+                    <div className="skeleton h-6 w-32 mb-2"></div>
+                    <div className="skeleton h-12 w-full"></div>
+                  </div>
+                  <div className="form-control">
+                    <div className="skeleton h-6 w-40 mb-2"></div>
+                    <div className="skeleton h-12 w-full"></div>
+                  </div>
+                  <div className="form-control">
+                    <div className="skeleton h-6 w-48 mb-2"></div>
+                    <div className="skeleton h-12 w-full"></div>
+                  </div>
+                </div>
+
+                {/* Botões skeleton */}
+                <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                  <div className="skeleton h-12 flex-1"></div>
+                  <div className="skeleton h-12 flex-1"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-screen bg-base-200 overflow-auto">
       {/* Imagem de fundo estilo anime com overlay escuro */}
@@ -189,7 +257,7 @@ function ProfileEdit() {
                         <img
                           src={
                             formData.avatarUrl ||
-                            `https://api.dicebear.com/7.x/initials/svg?seed=${formData.username || "User"}`
+                            `https://api.dicebear.com/7.x/initials/svg?seed=${formData.username || "Perfil"}`
                           }
                           alt="Avatar"
                           className="object-cover"
